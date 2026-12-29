@@ -4,6 +4,8 @@
 .agents
 .codex
 node_modules
+dist
+player_cache
 ejs
 ejs2
 debugger

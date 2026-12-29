@@ -1,3 +1,5 @@
 ejs/
 .vscode/
 node_modules/
+dist/
+player_cache/

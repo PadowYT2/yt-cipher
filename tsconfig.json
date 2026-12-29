@@ -1,0 +1,15 @@
+{
+    "extends": "@tsconfig/strictest",
+    "compilerOptions": {
+        "module": "ESNext",
+        "target": "ESNext",
+        "moduleResolution": "Bundler",
+        "allowImportingTsExtensions": true,
+        "rootDir": "./",
+        "noEmit": true,
+        "noPropertyAccessFromIndexSignature": false,
+        "outDir": "./dist",
+        "types": ["bun"]
+    },
+    "include": ["./src/**/*", "./test/**/*", "./*.ts"]
+}
