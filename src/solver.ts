@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises';
 import { getFromPrepared } from 'ejs/src/yt/solver/solvers';
 import { sanitizeLabelValue, workerErrors } from '@/metrics';
 import type { PlayerScript } from '@/player';
@@ -19,7 +18,7 @@ export const getSolvers = async (playerScript: PlayerScript): Promise<Solvers | 
 
     let preprocessedPlayer = preprocessedCache.get(playerCacheKey);
     if (!preprocessedPlayer) {
-        const rawPlayer = await readFile(playerCacheKey, 'utf-8');
+        const rawPlayer = await Bun.file(playerCacheKey).text();
         try {
             preprocessedPlayer = await execInPool(rawPlayer);
         } catch (e) {

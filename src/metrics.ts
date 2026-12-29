@@ -1,11 +1,10 @@
-import process from 'node:process';
 import { Counter, Gauge, Registry } from '@/prometheus';
 
 const DEFAULT_STALE_TTL_HOURS = 24;
 const CLEANUP_INTERVAL_MS = 15 * 60 * 1000; // 15 minutes
 
 const parseStaleTtlMs = (): number | undefined => {
-    const raw = process.env.METRICS_STALE_TTL_HOURS;
+    const raw = Bun.env.METRICS_STALE_TTL_HOURS;
     if (raw === undefined || raw === '') {
         return DEFAULT_STALE_TTL_HOURS * 60 * 60 * 1000;
     }

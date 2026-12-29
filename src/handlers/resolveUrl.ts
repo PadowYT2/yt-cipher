@@ -12,10 +12,7 @@ export const handleResolveUrl = async (ctx: RequestContext): Promise<Response> =
     const solvers = await getSolvers(ctx.playerScript as PlayerScript);
     if (!solvers) {
         console.error(`Failed to generate solvers from player script for player: ${ctx.playerScript?.toUrl()}`);
-        return new Response(JSON.stringify({ error: 'Failed to generate solvers from player script' }), {
-            status: 500,
-            headers: { 'Content-Type': 'application/json' },
-        });
+        return Response.json({ error: 'Failed to generate solvers from player script' }, { status: 500 });
     }
 
     const url = new URL(stream_url);
@@ -23,10 +20,7 @@ export const handleResolveUrl = async (ctx: RequestContext): Promise<Response> =
     if (encrypted_signature) {
         if (!solvers.sig) {
             console.error(`No signature solver found for this player: ${ctx.playerScript?.toUrl()}`);
-            return new Response(JSON.stringify({ error: 'No signature solver found for this player' }), {
-                status: 500,
-                headers: { 'Content-Type': 'application/json' },
-            });
+            return Response.json({ error: 'No signature solver found for this player' }, { status: 500 });
         }
         const decryptedSig = solvers.sig(encrypted_signature);
         const sigKey = signature_key || url.searchParams.get('sp') || 'sig';
@@ -48,5 +42,5 @@ export const handleResolveUrl = async (ctx: RequestContext): Promise<Response> =
         resolved_url: url.toString(),
     };
 
-    return new Response(JSON.stringify(response), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    return Response.json(response, { status: 200 });
 };

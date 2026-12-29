@@ -7,7 +7,8 @@
         "dev": "bun --watch server.ts"
     },
     "dependencies": {
-        "ejs": "github:yt-dlp/ejs#0.9.0"
+        "ejs": "github:yt-dlp/ejs#0.9.0",
+        "elysia": "^1.4.34"
     },
     "devDependencies": {
         "@biomejs/biome": "^2.6.12",

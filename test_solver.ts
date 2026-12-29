@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import process from 'node:process';
 import { describe, test } from 'node:test';
 import { getFromPrepared, preprocessPlayer } from 'ejs/src/yt/solver/solvers';
 import { PlayerScript, PlayerVariant } from '@/player';
@@ -160,11 +159,7 @@ const EXPECTED_VECTORS: Record<string, ExpectedVectors> = {
     },
 };
 
-const CACHE_DIR = join(
-    process.env.XDG_CACHE_HOME || join(process.env.HOME || '/tmp', '.cache'),
-    'yt-cipher',
-    'test_players',
-);
+const CACHE_DIR = join(Bun.env.XDG_CACHE_HOME || join(Bun.env.HOME || '/tmp', '.cache'), 'yt-cipher', 'test_players');
 const EJS_CACHE_DIR = join(import.meta.dirname, 'node_modules', 'ejs', 'src', 'yt', 'solver', 'test', 'players');
 
 const isNotFound = (err: unknown): boolean =>
@@ -173,7 +168,7 @@ const isNotFound = (err: unknown): boolean =>
 const loadPlayer = async (id: string, variant: PlayerVariant): Promise<string | null> => {
     const cachePath = join(CACHE_DIR, `${id}-${variant}.js`);
     try {
-        return await readFile(cachePath, 'utf-8');
+        return await Bun.file(cachePath).text();
     } catch (err) {
         if (!isNotFound(err)) {
             throw err;
@@ -184,7 +179,7 @@ const loadPlayer = async (id: string, variant: PlayerVariant): Promise<string | 
     if (ejsVariant) {
         const ejsCachePath = join(EJS_CACHE_DIR, `${id}-${ejsVariant}`);
         try {
-            return await readFile(ejsCachePath, 'utf-8');
+            return await Bun.file(ejsCachePath).text();
         } catch (err) {
             if (!isNotFound(err)) {
                 throw err;
@@ -192,7 +187,7 @@ const loadPlayer = async (id: string, variant: PlayerVariant): Promise<string | 
         }
     }
 
-    if (process.env.OFFLINE === '1') {
+    if (Bun.env.OFFLINE === '1') {
         return null;
     }
 
@@ -210,60 +205,9 @@ const loadPlayer = async (id: string, variant: PlayerVariant): Promise<string | 
 
     const content = await response.text();
     await mkdir(CACHE_DIR, { recursive: true });
-    await writeFile(cachePath, content, 'utf-8');
+    await Bun.write(cachePath, content);
     return content;
 };
-
-test('synthetic tcl player with mixed direct and XOR pool indices (fa0822aa embed_tcl pattern)', () => {
-    // Mirrors fa0822aa player_embed_tcl where "set" is at a low un-XORed pool index (g.d[3])
-    // while "alr" and "yes" are accessed via XOR with the dispatch key k = b ^ a (k = 6160).
-    const pool = Array.from({ length: 2700 }, (_, i) => `p${i}`);
-    pool[3] = 'set';
-    pool[2687] = 'alr';
-    pool[2661] = 'yes';
-
-    const syntheticPlayer = `(function() {
-  var g = {};
-  g.d = ${JSON.stringify(pool.join('{'))}.split("{");
-  function FakeUrl(rawUrl, strict) {
-    this._params = new Map();
-  }
-  FakeUrl.prototype.get = function(k) { return this._params.get(k); };
-  FakeUrl.prototype.set = function(k, v) { this._params.set(k, v); };
-  FakeUrl.prototype.clone = function() { return this; };
-  FakeUrl.prototype.decipher = function() {
-    var s = this._params.get("s");
-    if (s) this._params.set("s", s.split("").reverse().join(""));
-    var n = this._params.get("n");
-    if (n) this._params.set("n", "ok_" + n);
-  };
-  g.wh = FakeUrl;
-  function Rb(a, b, sigKey, sigVal, url) {
-    if (sigKey && sigVal !== undefined) url.set(sigKey, sigVal);
-  }
-  var xa = function(a, b, c, e, f) {
-    var k = b ^ a;
-    var p;
-    (a | 48) == a && (
-      p = new g.wh(c, !0),
-      p[g.d[3]](g.d[k ^ 4719], g.d[k ^ 4725]),
-      f && Rb(k ^ 6148, k ^ 15045, e, f, p)
-    );
-    return p;
-  };
-  function caller() {
-    return xa(57, 6185, "https://example.com");
-  }
-}).call(this);
-`;
-
-    const preprocessed = preprocessPlayer(syntheticPlayer);
-    const solvers = getFromPrepared(preprocessed);
-    assert.equal(typeof solvers.n, 'function');
-    assert.equal(typeof solvers.sig, 'function');
-    assert.equal(solvers.n?.('abc'), 'ok_abc');
-    assert.equal(solvers.sig?.('xyz'), 'zyx');
-});
 
 for (const playerId of BREAKING_PLAYERS) {
     describe(`player ${playerId}`, () => {

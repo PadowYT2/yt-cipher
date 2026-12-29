@@ -1,27 +1,26 @@
-import { mkdir, readdir, stat, unlink, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, utimes } from 'node:fs/promises';
 import { join } from 'node:path';
-import process from 'node:process';
 import { cacheSize, playerScriptFetches } from '@/metrics';
 import type { PlayerScript } from '@/player';
 
-const ignorePlayerScriptRegion = process.env.IGNORE_SCRIPT_REGION === 'true';
+const ignorePlayerScriptRegion = Bun.env.IGNORE_SCRIPT_REGION === 'true';
 
 const isNotFoundError = (error: unknown): boolean =>
     typeof error === 'object' && error !== null && 'code' in error && (error as { code?: unknown }).code === 'ENOENT';
 
 const resolveCacheHome = (): string => {
-    const xdgCacheHome = process.env.XDG_CACHE_HOME;
+    const xdgCacheHome = Bun.env.XDG_CACHE_HOME;
     if (xdgCacheHome) return xdgCacheHome;
 
-    const localAppData = process.env.LOCALAPPDATA;
+    const localAppData = Bun.env.LOCALAPPDATA;
     if (localAppData) return localAppData;
 
     const home =
-        process.env.HOME ??
-        process.env.USERPROFILE ??
+        Bun.env.HOME ??
+        Bun.env.USERPROFILE ??
         (() => {
-            const homeDrive = process.env.HOMEDRIVE;
-            const homePath = process.env.HOMEPATH;
+            const homeDrive = Bun.env.HOMEDRIVE;
+            const homePath = Bun.env.HOMEPATH;
             if (homeDrive && homePath) return `${homeDrive}${homePath}`;
             return undefined;
         })();
@@ -33,7 +32,7 @@ const resolveCacheHome = (): string => {
 };
 
 export const CACHE_HOME = resolveCacheHome();
-export const CACHE_DIR = join(CACHE_HOME, 'yt-cipher', 'player_cache');
+export const CACHE_DIR = Bun.env.CACHE_DIRECTORY ?? join(CACHE_HOME, 'yt-cipher', 'player_cache');
 
 export const getPlayerFilePath = async (playerScript: PlayerScript): Promise<string> => {
     const playerUrl = playerScript.toUrl();
@@ -45,15 +44,12 @@ export const getPlayerFilePath = async (playerScript: PlayerScript): Promise<str
         // This hash of the player script url will mean that diff region scripts are treated as unequals, even for the same version #
         // I dont think I have ever seen 2 scripts of the same version differ between regions but if they ever do this will catch it
         // As far as player script access, I haven't ever heard about YT ratelimiting those either so ehh
-        const hashBuffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(playerUrl));
-        cacheKey = Array.from(new Uint8Array(hashBuffer))
-            .map((b) => b.toString(16).padStart(2, '0'))
-            .join('');
+        cacheKey = new Bun.CryptoHasher('sha256').update(playerUrl).digest('hex');
     }
     const filePath = join(CACHE_DIR, `${cacheKey}.js`);
 
     try {
-        const fileStat = await stat(filePath);
+        const fileStat = await Bun.file(filePath).stat();
         // updated time on file mark it as recently used.
         await utimes(filePath, new Date(), fileStat.mtime ?? new Date());
         return filePath;
@@ -66,7 +62,7 @@ export const getPlayerFilePath = async (playerScript: PlayerScript): Promise<str
                 throw new Error(`Failed to fetch player from ${playerUrl}: ${response.statusText}`);
             }
             const playerContent = await response.text();
-            await writeFile(filePath, playerContent, 'utf-8');
+            await Bun.write(filePath, playerContent);
 
             // Update cache size for metrics
             const entries = await readdir(CACHE_DIR);
@@ -89,12 +85,12 @@ export const initializeCache = async () => {
     for (const dirEntry of await readdir(CACHE_DIR, { withFileTypes: true })) {
         if (dirEntry.isFile()) {
             const filePath = join(CACHE_DIR, dirEntry.name);
-            const fileStat = await stat(filePath);
+            const fileStat = await Bun.file(filePath).stat();
             const lastAccessed =
                 fileStat.atime?.getTime() ?? fileStat.mtime?.getTime() ?? fileStat.birthtime?.getTime();
             if (lastAccessed && Date.now() - lastAccessed > thirtyDays) {
                 console.log(`Deleting stale player cache file: ${filePath}`);
-                await unlink(filePath);
+                await Bun.file(filePath).delete();
             } else {
                 fileCount++;
             }

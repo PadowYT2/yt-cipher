@@ -12,9 +12,6 @@ export const withPlayer =
             return await handler(newCtx);
         } catch (e) {
             const message = e instanceof Error ? e.message : String(e);
-            return new Response(JSON.stringify({ error: `Player script error: ${message}` }), {
-                status: 400,
-                headers: { 'Content-Type': 'application/json' },
-            });
+            return Response.json({ error: `Player script error: ${message}` }, { status: 400 });
         }
     };

@@ -40,18 +40,14 @@ cd yt-cipher
 docker compose up
 ```
 
-Pre-built images are published for each supported runtime (Deno is the default `:master` tag):
+Pre-built images are published for `:master` tag:
 
-- `ghcr.io/kikkia/yt-cipher:master` / `:deno` (default, compiled Deno binary)
-- `ghcr.io/kikkia/yt-cipher:bun` / `:master-bun` (compiled Bun binary)
-- `ghcr.io/kikkia/yt-cipher:node` / `:master-node` (Node.js 24)
+- `ghcr.io/kikkia/yt-cipher:master` (default, compiled Bun binary)
 
-To build a specific runtime locally:
+To build the image locally:
 
 ```bash
-docker build --target deno -t yt-cipher:deno .
-docker build --target bun -t yt-cipher:bun .
-docker build --target node -t yt-cipher:node .
+docker build -t yt-cipher .
 ```
 
 To pull the latest image and restart the stack after updates:
@@ -68,39 +64,15 @@ Windows (PowerShell):
 .\scripts\update-compose.ps1
 ```
 
-### Running Directly (Deno, Bun, or Node.js)
+### Running Directly (Bun)
 
-Clone the repository and fetch the pinned `ejs` dependency:
+Clone the repository and install dependencies:
 
 ```bash
 git clone https://github.com/kikkia/yt-cipher.git
 cd yt-cipher
-git clone https://github.com/kikkia/ejs.git
-cd ejs
-git checkout 5c66ee48f345b8b47d6ecb26c578e38386fed27f
-cd ..
-```
-
-#### Deno (2.x)
-
-```bash
-deno install
-deno run --allow-net --allow-read --allow-write --allow-env server.ts
-```
-NOTE: If using an `.env` file then also add the `--env` flag.
-
-#### Bun (1.x)
-
-```bash
 bun install
-bun run server.ts
-```
-
-#### Node.js (24+, or 22.6+ with `--experimental-strip-types`)
-
-```bash
-npm install
-node server.ts
+bun start
 ```
 
 ## Authentication
@@ -119,6 +91,7 @@ Environment Variables:
 - `HOST` - Sets the hostname for the HTTP server, default: `0.0.0.0`
 - `PREPROCESSED_CACHE_SIZE` - Max size of processed player script cache. Lower to consume less memory. default: `150`
 - `IGNORE_SCRIPT_REGION` - When set to `true`, this flag modifies the caching behavior of player scripts to disregard regional differences. If your yt-cipher needs to decipher for multiple regions, this can help with memory usage and response time. Default is `false`.
+- `CACHE_DIRECTORY` - Directory for cached player scripts. Defaults to `yt-cipher/player_cache` in the user cache directory.
 > [!WARNING]
 > While no functional differences have been seen between regional scripts in limited testing, a future YouTube change could break yt-cipher. If you encounter any playback issues, please disable this flag and open an issue.
 

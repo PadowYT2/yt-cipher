@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { type ChildProcess, spawn } from 'node:child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { type AddressInfo, createServer } from 'node:net';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
@@ -40,12 +40,7 @@ const SYNTHETIC_PLAYER_SCRIPT = `(function() {
 }).call(this);
 `;
 
-const sha256Hex = async (input: string): Promise<string> => {
-    const hashBuffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
-    return Array.from(new Uint8Array(hashBuffer))
-        .map((b) => b.toString(16).padStart(2, '0'))
-        .join('');
-};
+const sha256Hex = (input: string): string => new Bun.CryptoHasher('sha256').update(input).digest('hex');
 
 const getFreePort = (): Promise<number> =>
     new Promise((resolve, reject) => {
@@ -53,23 +48,14 @@ const getFreePort = (): Promise<number> =>
         server.unref();
         server.on('error', reject);
         server.listen(0, '127.0.0.1', () => {
-            const addr = server.address() as AddressInfo;
+            const addr = server.address();
             server.close((err) => {
                 if (err) reject(err);
-                else resolve(addr.port);
+                else if (addr && typeof addr !== 'string') resolve(addr.port);
+                else reject(new Error('Failed to determine free port'));
             });
         });
     });
-
-const resolveDenoDir = (): string | undefined => {
-    const explicit = process.env.DENO_DIR;
-    if (explicit) return explicit;
-    const xdgCache = process.env.XDG_CACHE_HOME;
-    if (xdgCache) return join(xdgCache, 'deno');
-    const home = process.env.HOME ?? process.env.USERPROFILE;
-    if (home) return join(home, '.cache', 'deno');
-    return undefined;
-};
 
 const waitForServer = async (
     baseUrl: string,
@@ -102,29 +88,9 @@ const waitForServer = async (
         } catch {
             // Server not listening yet.
         }
-        await new Promise((resolve) => setTimeout(resolve, 100));
+        await Bun.sleep(100);
     }
     throw new Error(`Server at ${baseUrl} did not become ready within ${timeoutMs}ms`);
-};
-
-const getServerCommand = (): { command: string; args: string[] } => {
-    if ('Deno' in globalThis) {
-        return {
-            command: 'deno',
-            args: ['run', '--no-lock', '--allow-net', '--allow-read', '--allow-write', '--allow-env', 'server.ts'],
-        };
-    }
-    if ('Bun' in globalThis) {
-        return {
-            command: process.execPath,
-            args: ['run', 'server.ts'],
-        };
-    }
-    const execArgs = process.execArgv.filter((arg) => arg !== '--test');
-    return {
-        command: process.execPath,
-        args: [...execArgs, 'server.ts'],
-    };
 };
 
 test('server integration test covers all endpoints, auth, validation, and metrics', async () => {
@@ -132,31 +98,27 @@ test('server integration test covers all endpoints, auth, validation, and metric
     const cacheDir = join(tempCacheHome, 'yt-cipher', 'player_cache');
     await mkdir(cacheDir, { recursive: true });
 
-    const cacheKey = await sha256Hex(PLAYER_URL);
-    await writeFile(join(cacheDir, `${cacheKey}.js`), SYNTHETIC_PLAYER_SCRIPT, 'utf-8');
+    const cacheKey = sha256Hex(PLAYER_URL);
+    await Bun.write(join(cacheDir, `${cacheKey}.js`), SYNTHETIC_PLAYER_SCRIPT);
 
     const port = await getFreePort();
     const baseUrl = `http://127.0.0.1:${port}`;
-    const denoDir = resolveDenoDir();
 
     const env: Record<string, string | undefined> = {
-        ...process.env,
+        ...Bun.env,
         HOST: '127.0.0.1',
         PORT: String(port),
         API_TOKEN,
         MAX_THREADS: '2',
         XDG_CACHE_HOME: tempCacheHome,
+        CACHE_DIRECTORY: cacheDir,
         OVERRIDE_PLAYER_ID: '',
         OVERRIDE_PLAYER_VARIANT: '',
         IGNORE_SCRIPT_REGION: 'false',
     };
-    if (denoDir) {
-        env.DENO_DIR = denoDir;
-    }
 
     const stderrChunks: string[] = [];
-    const { command, args } = getServerCommand();
-    const child = spawn(command, args, {
+    const child = spawn(process.execPath, ['run', 'server.ts'], {
         env,
         stdio: ['ignore', 'ignore', 'pipe'],
     });

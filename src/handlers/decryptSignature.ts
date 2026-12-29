@@ -8,10 +8,7 @@ export const handleDecryptSignature = async (ctx: RequestContext): Promise<Respo
 
     if (!solvers) {
         console.error(`Failed to generate solvers from player script for player: ${ctx.playerScript?.toUrl()}`);
-        return new Response(JSON.stringify({ error: 'Failed to generate solvers from player script' }), {
-            status: 500,
-            headers: { 'Content-Type': 'application/json' },
-        });
+        return Response.json({ error: 'Failed to generate solvers from player script' }, { status: 500 });
     }
 
     let decrypted_signature = '';
@@ -29,5 +26,5 @@ export const handleDecryptSignature = async (ctx: RequestContext): Promise<Respo
         decrypted_n_sig,
     };
 
-    return new Response(JSON.stringify(response), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    return Response.json(response, { status: 200 });
 };

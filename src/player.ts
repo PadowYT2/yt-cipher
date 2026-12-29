@@ -239,11 +239,10 @@ const playerVariantDetails: VariantDetail[] = [
     ),
 ];
 
-import process from 'node:process';
 import { playerScriptOverwrites } from '@/metrics';
 
-const overridePlayerId = process.env.OVERRIDE_PLAYER_ID;
-const overridePlayerVariant = process.env.OVERRIDE_PLAYER_VARIANT;
+const overridePlayerId = Bun.env.OVERRIDE_PLAYER_ID;
+const overridePlayerVariant = Bun.env.OVERRIDE_PLAYER_VARIANT;
 
 export class PlayerScript {
     public readonly id: string;

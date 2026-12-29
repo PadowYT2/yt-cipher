@@ -6,8 +6,8 @@ export interface Solvers {
 }
 
 export interface SignatureRequest {
-    encrypted_signature: string;
-    n_param: string;
+    encrypted_signature?: string;
+    n_param?: string;
     player_url: string;
 }
 
@@ -27,7 +27,7 @@ export interface StsResponse {
 export interface ResolveUrlRequest {
     stream_url: string;
     player_url: string;
-    encrypted_signature: string;
+    encrypted_signature?: string;
     signature_key?: string;
     n_param?: string;
 }

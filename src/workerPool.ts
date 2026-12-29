@@ -1,11 +1,9 @@
-import { availableParallelism } from 'node:os';
-import process from 'node:process';
 import { Worker } from 'node:worker_threads';
 import type { Task, WorkerWithStatus } from '@/types';
 
 type WorkerResponse = { type: 'success'; data: string } | { type: 'error'; data: { message: string; stack?: string } };
 
-const CONCURRENCY = parseInt(process.env.MAX_THREADS || '', 10) || availableParallelism() || 1;
+const CONCURRENCY = parseInt(Bun.env.MAX_THREADS || '', 10) || navigator.hardwareConcurrency || 1;
 
 const workers: WorkerWithStatus[] = [];
 const taskQueue: Task[] = [];
