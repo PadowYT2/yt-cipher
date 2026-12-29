@@ -5,7 +5,9 @@ An http api wrapper for [yt-dlp/ejs](https://github.com/yt-dlp/ejs).
 # Getting Started
 
 ## Lavalink
+
 The absolute easiest way to use this with Lavalink is to just add this to the youtube plugin config
+
 ```yaml
 plugins:
   youtube:
@@ -16,7 +18,7 @@ plugins:
 
 ## Public instance
 
-You can use the public instance without a password at `https://cipher.kikkia.dev/`. 
+You can use the public instance without a password at `https://cipher.kikkia.dev/`.
 I do my best to keep it up and running and decently fast, but I don't guaruntee 100% uptime. Feel free to host it yourself or use the public API.
 
 WARNING: Ratelimit of 10 requests/sec (should be fine up to 1000+ active players). If you have more than 1k players you probably want to host it yourself.
@@ -32,38 +34,43 @@ The easiest way to host this service is with Docker (NOTE: Default password in t
 
 ```bash
 git clone https://github.com/kikkia/yt-cipher.git
+
 cd yt-cipher
+
+docker compose up
 ```
 
-Build container and run:
+Pre-built images are published for `:master` tag:
+
+- `ghcr.io/kikkia/yt-cipher:master` (default, compiled Bun binary)
+
+To build the image locally:
+
 ```bash
-docker compose up
+docker build -t yt-cipher .
 ```
 
 To pull the latest image and restart the stack after updates:
 
 Linux/macOS:
+
 ```bash
 ./scripts/update-compose.sh
 ```
 
 Windows (PowerShell):
+
 ```powershell
 .\scripts\update-compose.ps1
 ```
 
-### Bun
+### Running Directly (Bun)
 
-If you have Bun installed, you can run the service directly.
+Clone the repository and install dependencies:
 
-Clone this repository:
 ```bash
 git clone https://github.com/kikkia/yt-cipher.git
 cd yt-cipher
-```
-
-Install dependencies and run:
-```bash
 bun install
 bun start
 ```
@@ -88,13 +95,32 @@ In your `flake.nix`:
           {
             nixpkgs = {
               overlays = [yt-cipher.overlays.default];
-              config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) ["yt-cipher"];
+              config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) ["yt-cipher"];
             };
           }
           ./configuration.nix
         ];
       };
     };
+}
+```
+
+The package license is unfree. When building directly with Nix, allow unfree packages with `NIXPKGS_ALLOW_UNFREE=1` (and `--impure`):
+
+```bash
+NIXPKGS_ALLOW_UNFREE=1 nix build github:PadowYT2/yt-cipher#yt-cipher --impure
+```
+
+In your `configuration.nix`:
+
+```nix
+{
+  services.yt-cipher = {
+    enable = true;
+    openFirewall = true;
+    # apiToken = "your-secret-token";
+    # apiTokenFile = /run/secrets/yt-cipher-api-token;
+  };
 }
 ```
 
@@ -119,20 +145,20 @@ Requests without a valid `Authorization: <your_token>` header will be rejected i
 ## Config
 
 Environment Variables:
-- `MAX_THREADS` - max # of workers that can handle requests. Default is 1 per thread on the machine or 1 if it can't determine that for some reason
+
+- `MAX_THREADS` - max # of workers that can handle requests. Default is 1 per thread on the machine or 1 if it can't determine that for some reason.
 - `API_TOKEN` - A required password to access this service
 - `PORT` - Port to run the api on, default: `8001`
-- `HOST` - Sets the hostname for the deno server, default: `0.0.0.0`
-- `PREPROCESSED_CACHE_SIZE` - Max size of processed player script cache. Lower to consume less memory, default: `150`
-- `SOLVER_CACHE_SIZE` - Max size of solver function cache. Lower to consume less memory, default: `50`
-- `STS_CACHE_SIZE` - Max size of signature timestamp cache. Lower to consume less memory, default: `150`
-- `DISABLE_METRICS` - Disables the metrics made for prometheus
+- `HOST` - Sets the hostname for the HTTP server, default: `0.0.0.0`
+- `PREPROCESSED_CACHE_SIZE` - Max size of processed player script cache. Lower to consume less memory. default: `150`
 - `IGNORE_SCRIPT_REGION` - When set to `true`, this flag modifies the caching behavior of player scripts to disregard regional differences. If your yt-cipher needs to decipher for multiple regions, this can help with memory usage and response time. Default is `false`.
+- `CACHE_DIRECTORY` - Directory for cached player scripts. Defaults to `yt-cipher/player_cache` in the user cache directory.
 > [!WARNING]
 > While no functional differences have been seen between regional scripts in limited testing, a future YouTube change could break yt-cipher. If you encounter any playback issues, please disable this flag and open an issue.
 
 - `OVERRIDE_PLAYER_ID` - Forces all requests to use a specific YouTube player script ID (eg. 1a2b3c4d).
 - `OVERRIDE_PLAYER_VARIANT` - Forces all requests to use a specific player variant. Available variants: `IAS`, `IAS_TCC`, `IAS_TCE`, `ES5`, `ES6`, `TV`, `TV_ES6`, `PHONE`, `EMBED`.
+- `METRICS_STALE_TTL_HOURS` - Hours of inactivity after which stale Prometheus series (e.g. rotated `player_id`s and inactive `user_agent`s) are pruned from `/metrics`. Default: `24`. Set to `0` to disable expiry.
 
 ## IPv6 Support
 
@@ -149,6 +175,7 @@ If you are using this with the [youtube-source](https://github.com/lavalink-devs
 ### Timeout issues
 
 If you ever have issues with read timeout errors, you can try upping the http timeouts in your lavalink config
+
 ```yaml
 lavalink:
   server:
@@ -166,9 +193,9 @@ lavalink:
 
 ```json
 {
-  "encrypted_signature": "...",
-  "n_param": "...",
-  "player_url": "..."
+    "encrypted_signature": "...",
+    "n_param": "...",
+    "player_url": "..."
 }
 ```
 
@@ -180,8 +207,8 @@ lavalink:
 
 ```json
 {
-  "decrypted_signature": "...",
-  "decrypted_n_sig": "..."
+    "decrypted_signature": "...",
+    "decrypted_n_sig": "..."
 }
 ```
 
@@ -206,7 +233,7 @@ Extracts the signature timestamp (`sts`) from a player script.
 
 ```json
 {
-  "player_url": "..."
+    "player_url": "..."
 }
 ```
 
@@ -216,7 +243,7 @@ Extracts the signature timestamp (`sts`) from a player script.
 
 ```json
 {
-  "sts": "some_timestamp"
+    "sts": "some_timestamp"
 }
 ```
 
@@ -231,7 +258,6 @@ curl -X POST http://localhost:8001/get_sts \
 }'
 ```
 
-
 ### `POST /resolve_url`
 
 Resolves a raw stream URL by handling the signature and n-parameter decryption, returning a fully constructed and ready-to-use playback URL.
@@ -240,11 +266,11 @@ Resolves a raw stream URL by handling the signature and n-parameter decryption, 
 
 ```json
 {
-  "stream_url": "...",
-  "player_url": "...",
-  "encrypted_signature": "...",
-  "signature_key": "...",
-  "n_param": "..."
+    "stream_url": "...",
+    "player_url": "...",
+    "encrypted_signature": "...",
+    "signature_key": "...",
+    "n_param": "..."
 }
 ```
 
@@ -258,6 +284,6 @@ Resolves a raw stream URL by handling the signature and n-parameter decryption, 
 
 ```json
 {
-  "resolved_url": "..."
+    "resolved_url": "..."
 }
 ```

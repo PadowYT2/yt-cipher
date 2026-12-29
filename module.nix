@@ -5,16 +5,21 @@
   ...
 }: let
   cfg = config.services.yt-cipher;
+
+  startScript = pkgs.writeShellApplication {
+    name = "yt-cipher-start";
+    runtimeInputs = [cfg.package];
+    text = ''
+      API_TOKEN="$(<"$CREDENTIALS_DIRECTORY/API_TOKEN")"
+      export API_TOKEN
+      exec ${lib.getExe cfg.package}
+    '';
+  };
 in {
   options.services.yt-cipher = {
     enable = lib.mkEnableOption "yt-cipher service";
 
-    package = lib.mkOption {
-      type = lib.types.package;
-      default = pkgs.yt-cipher;
-      defaultText = "pkgs.yt-cipher";
-      description = "The yt-cipher package to use";
-    };
+    package = lib.mkOption lib.mkPackageOption pkgs "yt-cipher" {};
 
     user = lib.mkOption {
       type = lib.types.str;
@@ -83,13 +88,17 @@ in {
       wantedBy = ["multi-user.target"];
 
       serviceConfig = {
-        ExecStart = "${cfg.package}/bin/yt-cipher";
+        ExecStart =
+          if cfg.apiTokenFile != null
+          then lib.getExe startScript
+          else lib.getExe cfg.package;
         User = cfg.user;
         Group = cfg.group;
+        WorkingDirectory = cfg.package;
         Restart = "on-failure";
         CacheDirectory = "yt-cipher";
         Environment =
-          ["HOST=${cfg.host}" "PORT=${toString cfg.port}"]
+          ["HOST=${cfg.host}" "PORT=${toString cfg.port}" "CACHE_DIRECTORY=/var/cache/yt-cipher"]
           ++ (lib.optional (cfg.apiToken != null) "API_TOKEN=${cfg.apiToken}")
           ++ cfg.environment;
         LoadCredential = lib.optional (cfg.apiTokenFile != null) "API_TOKEN:${cfg.apiTokenFile}";

@@ -1,0 +1,68 @@
+diff --git a/src/yt/solver/nsig.ts b/src/yt/solver/nsig.ts
+index 2142b3a8eb491543acfc3d0bba19097e85895fa0..cf449fae3ee97e924174a2ae300a2fb9d0b8c62c 100644
+--- a/src/yt/solver/nsig.ts
++++ b/src/yt/solver/nsig.ts
+@@ -258,6 +258,14 @@ function findXorValue(
+   node: ESTree.Node,
+   pool: Array<number>,
+ ): { key: number; isDirect: boolean } | null {
++  // kikkia/ejs@5c66ee48f345b8b47d6ecb26c578e38386fed27f
++  const [setValue, alrValue, yesValue] = pool;
++  if (setValue === undefined || alrValue === undefined || yesValue === undefined) {
++    return null;
++  }
++  const actualSet = setValue;
++  const actualAlr = setValue ^ alrValue;
++  const actualYes = actualAlr ^ yesValue;
+   let result: { key: number; isDirect: boolean } | null = null;
+   function walk(n: ESTree.Node): void {
+     if (result) return;
+@@ -269,19 +277,37 @@ function findXorValue(
+       const k1 = getPosition(n.callee.property);
+       const k2 = getPosition(n.arguments[0]);
+       const k3 = getPosition(n.arguments[1]);
+-      if (
+-        k1 !== null &&
+-        k2 !== null &&
+-        k3 !== null &&
+-        (k1.val ^ k2.val) === pool[1] &&
+-        (k2.val ^ k3.val) === pool[2]
+-      ) {
+-        if (!k1.isXor && !k2.isXor && !k3.isXor) {
+-          result = { key: 0, isDirect: true };
++      if (k1 !== null && k2 !== null && k3 !== null) {
++        const pairs: [{ val: number; isXor: boolean }, number][] = [
++          [k1, actualSet],
++          [k2, actualAlr],
++          [k3, actualYes],
++        ];
++        let key: number | null = null;
++        let matched = true;
++        for (const [pos, actual] of pairs) {
++          if (!pos.isXor) {
++            if (pos.val !== actual) {
++              matched = false;
++              break;
++            }
++          } else {
++            const candidate = pos.val ^ actual;
++            if (key === null) {
++              key = candidate;
++            } else if (key !== candidate) {
++              matched = false;
++              break;
++            }
++          }
++        }
++        if (matched) {
++          result =
++            key === null
++              ? { key: 0, isDirect: true }
++              : { key, isDirect: false };
+           return;
+         }
+-        result = { key: k1.val ^ pool[0], isDirect: false };
+-        return;
+       }
+     }
+     for (const child of Object.values(n)) {

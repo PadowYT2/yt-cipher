@@ -1,5 +1,4 @@
-import Bun from 'bun';
-import { Elysia, t } from 'elysia';
+import { Elysia, status, t } from 'elysia';
 import { handleDecryptSignature } from '@/handlers/decryptSignature';
 import { handleGetSts } from '@/handlers/getSts';
 import { handleResolveUrl } from '@/handlers/resolveUrl';
@@ -10,12 +9,25 @@ import { initializeCache } from '@/playerCache';
 import { initializeWorkers } from '@/workerPool';
 
 const API_TOKEN = Bun.env.API_TOKEN;
-const DISABLE_METRICS = Boolean(Bun.env.DISABLE_METRICS);
 
 await initializeCache();
 initializeWorkers();
 
 const app = new Elysia()
+    .onError(({ code, error }) => {
+        if (code === 'NOT_FOUND') {
+            return status(404, { error: 'Not Found' });
+        }
+        if (code === 'PARSE') {
+            return status(400, { error: 'Invalid JSON body' });
+        }
+        if (code === 'VALIDATION') {
+            return status(400, {
+                error: `Invalid request body: ${error.all.map((item) => item.summary ?? item.message).join(', ')}`,
+            });
+        }
+        return;
+    })
     .get('/', async ({ status }) => {
         const file = Bun.file('./docs/index.html');
         if (!(await file.exists())) {
@@ -30,8 +42,15 @@ const app = new Elysia()
         if (!(await file.exists())) {
             return status(404, { error: 'Swagger spec not found' });
         }
-        return file;
+        return new Response(file, { headers: { 'Content-Type': 'application/yaml' } });
     })
+    .get(
+        '/metrics',
+        () =>
+            new Response(registry.metrics(), {
+                headers: { 'Content-Type': 'text/plain; version=0.0.4; charset=utf-8' },
+            }),
+    )
     .onBeforeHandle(({ request, status }) => {
         const authHeader = request.headers.get('authorization');
         if (API_TOKEN && authHeader !== API_TOKEN) {
@@ -39,22 +58,9 @@ const app = new Elysia()
         }
         return;
     })
-    .get('/metrics', async ({ status }) => {
-        if (DISABLE_METRICS) {
-            return status(404, 'NOT_FOUND');
-        }
-        return new Response(await registry.metrics(), { headers: { 'Content-Type': 'text/plain' } });
-    })
     .post(
         '/decrypt_signature',
-        async ({ body, request }) => {
-            const ctx = { req: request, body };
-            const handler = withPlayer(handleDecryptSignature);
-            if (DISABLE_METRICS) {
-                return handler(ctx);
-            }
-            return withMetrics(handler)(ctx);
-        },
+        async ({ body, request }) => withPlayer(withMetrics(handleDecryptSignature))({ req: request, body }),
         {
             body: t.Object({
                 player_url: t.String(),
@@ -63,33 +69,19 @@ const app = new Elysia()
             }),
         },
     )
-    .post(
-        '/get_sts',
-        async ({ body, request }) => {
-            const ctx = { req: request, body };
-            const handler = withPlayer(handleGetSts);
-            if (DISABLE_METRICS) {
-                return handler(ctx);
-            }
-            return withMetrics(handler)(ctx);
-        },
-        { body: t.Object({ player_url: t.String() }) },
-    )
+    .post('/get_sts', async ({ body, request }) => withPlayer(withMetrics(handleGetSts))({ req: request, body }), {
+        body: t.Object({
+            player_url: t.String(),
+        }),
+    })
     .post(
         '/resolve_url',
-        async ({ body, request }) => {
-            const ctx = { req: request, body };
-            const handler = withPlayer(handleResolveUrl);
-            if (DISABLE_METRICS) {
-                return handler(ctx);
-            }
-            return withMetrics(handler)(ctx);
-        },
+        async ({ body, request }) => withPlayer(withMetrics(handleResolveUrl))({ req: request, body }),
         {
             body: t.Object({
-                stream_url: t.String(),
                 player_url: t.String(),
-                encrypted_signature: t.String(),
+                stream_url: t.String(),
+                encrypted_signature: t.Optional(t.String()),
                 signature_key: t.Optional(t.String()),
                 n_param: t.Optional(t.String()),
             }),

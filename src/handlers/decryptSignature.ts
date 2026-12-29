@@ -1,24 +1,14 @@
 import { getSolvers } from '@/solver';
-import { SignatureRequest, SignatureResponse, WithPlayerContext } from '@/types';
+import type { PlayerScript, RequestContext, SignatureRequest, SignatureResponse } from '@/types';
 
-export async function handleDecryptSignature(ctx: WithPlayerContext): Promise<Response> {
+export const handleDecryptSignature = async (ctx: RequestContext): Promise<Response> => {
     const { encrypted_signature, n_param } = ctx.body as SignatureRequest;
 
-    if (!encrypted_signature && !n_param) {
-        return new Response(JSON.stringify({ error: 'Either encrypted_signature or n_param must be provided' }), {
-            status: 400,
-            headers: { 'Content-Type': 'application/json' },
-        });
-    }
-
-    const solvers = await getSolvers(ctx.playerScript);
+    const solvers = await getSolvers(ctx.playerScript as PlayerScript);
 
     if (!solvers) {
         console.error(`Failed to generate solvers from player script for player: ${ctx.playerScript?.toUrl()}`);
-        return new Response(JSON.stringify({ error: 'Failed to generate solvers from player script' }), {
-            status: 500,
-            headers: { 'Content-Type': 'application/json' },
-        });
+        return Response.json({ error: 'Failed to generate solvers from player script' }, { status: 500 });
     }
 
     let decrypted_signature = '';
@@ -36,5 +26,5 @@ export async function handleDecryptSignature(ctx: WithPlayerContext): Promise<Re
         decrypted_n_sig,
     };
 
-    return new Response(JSON.stringify(response), { status: 200, headers: { 'Content-Type': 'application/json' } });
-}
+    return Response.json(response, { status: 200 });
+};

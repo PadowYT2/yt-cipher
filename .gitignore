@@ -1,5 +1,5 @@
-node_modules/
+ejs/
 .vscode/
+node_modules/
 dist/
-result/
 player_cache/

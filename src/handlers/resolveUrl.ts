@@ -1,7 +1,7 @@
 import { getSolvers } from '@/solver';
-import { ResolveUrlRequest, ResolveUrlResponse, WithPlayerContext } from '@/types';
+import type { PlayerScript, RequestContext, ResolveUrlRequest, ResolveUrlResponse } from '@/types';
 
-export async function handleResolveUrl(ctx: WithPlayerContext): Promise<Response> {
+export const handleResolveUrl = async (ctx: RequestContext): Promise<Response> => {
     const {
         stream_url,
         encrypted_signature,
@@ -9,14 +9,10 @@ export async function handleResolveUrl(ctx: WithPlayerContext): Promise<Response
         n_param: nParamFromRequest,
     } = ctx.body as ResolveUrlRequest;
 
-    const solvers = await getSolvers(ctx.playerScript);
-
+    const solvers = await getSolvers(ctx.playerScript as PlayerScript);
     if (!solvers) {
         console.error(`Failed to generate solvers from player script for player: ${ctx.playerScript?.toUrl()}`);
-        return new Response(JSON.stringify({ error: 'Failed to generate solvers from player script' }), {
-            status: 500,
-            headers: { 'Content-Type': 'application/json' },
-        });
+        return Response.json({ error: 'Failed to generate solvers from player script' }, { status: 500 });
     }
 
     const url = new URL(stream_url);
@@ -24,12 +20,8 @@ export async function handleResolveUrl(ctx: WithPlayerContext): Promise<Response
     if (encrypted_signature) {
         if (!solvers.sig) {
             console.error(`No signature solver found for this player: ${ctx.playerScript?.toUrl()}`);
-            return new Response(JSON.stringify({ error: 'No signature solver found for this player' }), {
-                status: 500,
-                headers: { 'Content-Type': 'application/json' },
-            });
+            return Response.json({ error: 'No signature solver found for this player' }, { status: 500 });
         }
-
         const decryptedSig = solvers.sig(encrypted_signature);
         const sigKey = signature_key || url.searchParams.get('sp') || 'sig';
         url.searchParams.set(sigKey, decryptedSig);
@@ -50,5 +42,5 @@ export async function handleResolveUrl(ctx: WithPlayerContext): Promise<Response
         resolved_url: url.toString(),
     };
 
-    return new Response(JSON.stringify(response), { status: 200, headers: { 'Content-Type': 'application/json' } });
-}
+    return Response.json(response, { status: 200 });
+};

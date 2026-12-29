@@ -1,18 +1,14 @@
-import Bun from 'bun';
 import { getPlayerFilePath } from '@/playerCache';
 import { stsCache } from '@/stsCache';
-import { StsResponse, WithPlayerContext } from '@/types';
+import type { PlayerScript, RequestContext, StsResponse } from '@/types';
 
-export async function handleGetSts(ctx: WithPlayerContext): Promise<Response> {
-    const playerFilePath = await getPlayerFilePath(ctx.playerScript);
+export const handleGetSts = async (ctx: RequestContext): Promise<Response> => {
+    const playerFilePath = await getPlayerFilePath(ctx.playerScript as PlayerScript);
 
     const cachedSts = stsCache.get(playerFilePath);
     if (cachedSts) {
         const response: StsResponse = { sts: cachedSts };
-        return new Response(JSON.stringify(response), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json', 'X-Cache-Hit': 'true' },
-        });
+        return Response.json(response, { status: 200, headers: { 'X-Cache-Hit': 'true' } });
     }
 
     const playerContent = await Bun.file(playerFilePath).text();
@@ -24,14 +20,8 @@ export async function handleGetSts(ctx: WithPlayerContext): Promise<Response> {
         const sts = match[2];
         stsCache.set(playerFilePath, sts);
         const response: StsResponse = { sts };
-        return new Response(JSON.stringify(response), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json', 'X-Cache-Hit': 'false' },
-        });
+        return Response.json(response, { status: 200, headers: { 'X-Cache-Hit': 'false' } });
     } else {
-        return new Response(JSON.stringify({ error: 'Timestamp not found in player script' }), {
-            status: 404,
-            headers: { 'Content-Type': 'application/json' },
-        });
+        return Response.json({ error: 'Timestamp not found in player script' }, { status: 404 });
     }
-}
+};

@@ -2,12 +2,11 @@
   lib,
   stdenvNoCC,
   bun,
-  makeBinaryWrapper,
   writableTmpDirAsHomeHook,
 }:
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "yt-cipher";
-  version = "unstable-2026-05-18";
+  version = "unstable-2026-12-29";
 
   src = lib.cleanSource ./.;
 
@@ -44,12 +43,12 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
     dontFixup = true;
 
-    outputHash = "sha256-jCJwVXPX+QrBiiVYqp1aZTP5ef0hOGqeEss4ntN43vk=";
+    outputHash = "sha256-4fC+wlSeQsmWbjz2saT64Vz/ChrYDXBvBzTSZJ4mQiA=";
     outputHashAlgo = "sha256";
     outputHashMode = "recursive";
   };
 
-  nativeBuildInputs = [bun makeBinaryWrapper];
+  nativeBuildInputs = [bun];
 
   configurePhase = ''
     runHook preConfigure
@@ -62,7 +61,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   buildPhase = ''
     runHook preBuild
 
-    bun build --compile --target bun --minify server.ts --outfile dist/yt-cipher
+    bun build --compile --target bun --minify server.ts worker.ts --outfile dist/yt-cipher
 
     runHook postBuild
   '';
@@ -73,6 +72,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     runHook preInstall
 
     install -Dm755 dist/yt-cipher $out/bin/yt-cipher
+    cp -r docs $out/docs
 
     runHook postInstall
   '';
@@ -81,5 +81,6 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     description = "An http api wrapper for yt-dlp/ejs";
     homepage = "https://github.com/kikkia/yt-cipher";
     license = lib.licenses.unfree;
+    mainProgram = "yt-cipher";
   };
 })

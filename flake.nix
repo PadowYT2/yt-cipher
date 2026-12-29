@@ -13,7 +13,7 @@
   } @ inputs:
     {
       nixosModules.default = import ./module.nix;
-      overlays.default = final: prev: {
+      overlays.default = _final: prev: {
         yt-cipher = prev.callPackage ./package.nix {};
       };
     }
