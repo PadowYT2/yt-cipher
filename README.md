@@ -75,6 +75,67 @@ bun install
 bun start
 ```
 
+### NixOS
+
+In your `flake.nix`:
+
+```nix
+{
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    yt-cipher.url = "github:kikkia/yt-cipher";
+  };
+
+  outputs = { self, nixpkgs, yt-cipher }:
+    {
+      nixosConfigurations.your-hostname = nixpkgs.lib.nixosSystem {
+        system = "x86_64-linux";
+        modules = [
+          yt-cipher.nixosModules.default
+          {
+            nixpkgs = {
+              overlays = [yt-cipher.overlays.default];
+              config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) ["yt-cipher"];
+            };
+          }
+          ./configuration.nix
+        ];
+      };
+    };
+}
+```
+
+The package license is unfree. When building directly with Nix, allow unfree packages with `NIXPKGS_ALLOW_UNFREE=1` (and `--impure`):
+
+```bash
+NIXPKGS_ALLOW_UNFREE=1 nix build github:PadowYT2/yt-cipher#yt-cipher --impure
+```
+
+In your `configuration.nix`:
+
+```nix
+{
+  services.yt-cipher = {
+    enable = true;
+    openFirewall = true;
+    # apiToken = "your-secret-token";
+    # apiTokenFile = /run/secrets/yt-cipher-api-token;
+  };
+}
+```
+
+In your `configuration.nix`:
+
+```nix
+{
+  services.yt-cipher = {
+    enable = true;
+    openFirewall = true;
+    # apiToken = "your-secret-token";
+  };
+}
+```
+
 ## Authentication
 
 You can optionally set the `API_TOKEN` environment variable in your `docker-compose.yml` file to require a password to access the service.

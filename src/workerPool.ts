@@ -54,7 +54,9 @@ export const execInPool = (data: string): Promise<string> =>
         dispatch();
     });
 
-export const initializeWorkers = (workerUrl: URL = new URL('../worker.ts', import.meta.url)) => {
+const defaultWorkerUrl = () => new URL(Bun.isStandaloneExecutable ? './worker.ts' : '../worker.ts', import.meta.url);
+
+export const initializeWorkers = (workerUrl: URL = defaultWorkerUrl()) => {
     for (let i = 0; i < CONCURRENCY; i++) {
         const worker = new Worker(workerUrl);
         workers.push({ worker, isIdle: true });
