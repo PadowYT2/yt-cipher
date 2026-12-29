@@ -1,6 +1,6 @@
-import process from "node:process";
-import { InstrumentedLRU } from "./instrumentedCache.ts";
-import type { Solvers } from "./types.ts";
+import process from 'node:process';
+import { InstrumentedLRU } from '@/instrumentedCache';
+import type { Solvers } from '@/types';
 
 // key = hash of the player url
 const cacheSizeEnv = process.env.SOLVER_CACHE_SIZE;

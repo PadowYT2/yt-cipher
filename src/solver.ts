@@ -1,14 +1,14 @@
-import { readFile } from "node:fs/promises";
-import { execInPool } from "./workerPool.ts";
-import { getPlayerFilePath } from "./playerCache.ts";
-import { preprocessedCache } from "./preprocessedCache.ts";
-import { solverCache } from "./solverCache.ts";
-import { getFromPrepared } from "ejs/src/yt/solver/solvers";
-import type { Solvers } from "./types.ts";
-import { sanitizeLabelValue, workerErrors } from "./metrics.ts";
-import { PlayerScript } from "./player.ts";
+import { readFile } from 'node:fs/promises';
+import { getFromPrepared } from 'ejs/src/yt/solver/solvers';
+import { sanitizeLabelValue, workerErrors } from '@/metrics';
+import type { PlayerScript } from '@/player';
+import { getPlayerFilePath } from '@/playerCache';
+import { preprocessedCache } from '@/preprocessedCache';
+import { solverCache } from '@/solverCache';
+import type { Solvers } from '@/types';
+import { execInPool } from '@/workerPool';
 
-export async function getSolvers(playerScript: PlayerScript): Promise<Solvers | null> {
+export const getSolvers = async (playerScript: PlayerScript): Promise<Solvers | null> => {
     const playerCacheKey = await getPlayerFilePath(playerScript);
 
     let solvers = solverCache.get(playerCacheKey);
@@ -19,7 +19,7 @@ export async function getSolvers(playerScript: PlayerScript): Promise<Solvers | 
 
     let preprocessedPlayer = preprocessedCache.get(playerCacheKey);
     if (!preprocessedPlayer) {
-        const rawPlayer = await readFile(playerCacheKey, "utf-8");
+        const rawPlayer = await readFile(playerCacheKey, 'utf-8');
         try {
             preprocessedPlayer = await execInPool(rawPlayer);
         } catch (e) {
@@ -29,7 +29,7 @@ export async function getSolvers(playerScript: PlayerScript): Promise<Solvers | 
         }
         preprocessedCache.set(playerCacheKey, preprocessedPlayer);
     }
-    
+
     solvers = getFromPrepared(preprocessedPlayer);
     if (solvers) {
         solverCache.set(playerCacheKey, solvers);
@@ -37,4 +37,4 @@ export async function getSolvers(playerScript: PlayerScript): Promise<Solvers | 
     }
 
     return null;
-}
+};

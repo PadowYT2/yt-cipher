@@ -5,7 +5,9 @@ An http api wrapper for [yt-dlp/ejs](https://github.com/yt-dlp/ejs).
 # Getting Started
 
 ## Lavalink
+
 The absolute easiest way to use this with Lavalink is to just add this to the youtube plugin config
+
 ```yaml
 plugins:
   youtube:
@@ -16,7 +18,7 @@ plugins:
 
 ## Public instance
 
-You can use the public instance without a password at `https://cipher.kikkia.dev/`. 
+You can use the public instance without a password at `https://cipher.kikkia.dev/`.
 I do my best to keep it up and running and decently fast, but I don't guaruntee 100% uptime. Feel free to host it yourself or use the public API.
 
 WARNING: Ratelimit of 10 requests/sec (should be fine up to 1000+ active players). If you have more than 1k players you probably want to host it yourself.
@@ -39,11 +41,13 @@ docker compose up
 ```
 
 Pre-built images are published for each supported runtime (Deno is the default `:master` tag):
+
 - `ghcr.io/kikkia/yt-cipher:master` / `:deno` (default, compiled Deno binary)
 - `ghcr.io/kikkia/yt-cipher:bun` / `:master-bun` (compiled Bun binary)
 - `ghcr.io/kikkia/yt-cipher:node` / `:master-node` (Node.js 24)
 
 To build a specific runtime locally:
+
 ```bash
 docker build --target deno -t yt-cipher:deno .
 docker build --target bun -t yt-cipher:bun .
@@ -53,11 +57,13 @@ docker build --target node -t yt-cipher:node .
 To pull the latest image and restart the stack after updates:
 
 Linux/macOS:
+
 ```bash
 ./scripts/update-compose.sh
 ```
 
 Windows (PowerShell):
+
 ```powershell
 .\scripts\update-compose.ps1
 ```
@@ -76,6 +82,7 @@ cd ..
 ```
 
 #### Deno (2.x)
+
 ```bash
 deno install
 deno run --allow-net --allow-read --allow-write --allow-env server.ts
@@ -83,12 +90,14 @@ deno run --allow-net --allow-read --allow-write --allow-env server.ts
 NOTE: If using an `.env` file then also add the `--env` flag.
 
 #### Bun (1.x)
+
 ```bash
 bun install
 bun run server.ts
 ```
 
 #### Node.js (24+, or 22.6+ with `--experimental-strip-types`)
+
 ```bash
 npm install
 node server.ts
@@ -103,7 +112,8 @@ Requests without a valid `Authorization: <your_token>` header will be rejected i
 ## Config
 
 Environment Variables:
-- `MAX_THREADS` - max # of workers that can handle requests. Default is 1 per thread on the machine or 1 if it can't determine that for some reason. 
+
+- `MAX_THREADS` - max # of workers that can handle requests. Default is 1 per thread on the machine or 1 if it can't determine that for some reason.
 - `API_TOKEN` - A required password to access this service
 - `PORT` - Port to run the api on, default: `8001`
 - `HOST` - Sets the hostname for the HTTP server, default: `0.0.0.0`
@@ -129,7 +139,9 @@ When accessing the service over IPv6, make sure to use the correct address forma
 If you are using this with the [youtube-source](https://github.com/lavalink-devs/youtube-source) plugin, please reference the [setup steps](https://github.com/lavalink-devs/youtube-source?tab=readme-ov-file#using-a-remote-cipher-server).
 
 ### Timeout issues
+
 If you ever have issues with read timeout errors, you can try upping the http timeouts in your lavalink config
+
 ```yaml
 lavalink:
   server:
@@ -147,9 +159,9 @@ lavalink:
 
 ```json
 {
-  "encrypted_signature": "...",
-  "n_param": "...",
-  "player_url": "..."
+    "encrypted_signature": "...",
+    "n_param": "...",
+    "player_url": "..."
 }
 ```
 
@@ -161,8 +173,8 @@ lavalink:
 
 ```json
 {
-  "decrypted_signature": "...",
-  "decrypted_n_sig": "..."
+    "decrypted_signature": "...",
+    "decrypted_n_sig": "..."
 }
 ```
 
@@ -187,7 +199,7 @@ Extracts the signature timestamp (`sts`) from a player script.
 
 ```json
 {
-  "player_url": "..."
+    "player_url": "..."
 }
 ```
 
@@ -197,7 +209,7 @@ Extracts the signature timestamp (`sts`) from a player script.
 
 ```json
 {
-  "sts": "some_timestamp"
+    "sts": "some_timestamp"
 }
 ```
 
@@ -212,7 +224,6 @@ curl -X POST http://localhost:8001/get_sts \
 }'
 ```
 
-
 ### `POST /resolve_url`
 
 Resolves a raw stream URL by handling the signature and n-parameter decryption, returning a fully constructed and ready-to-use playback URL.
@@ -221,11 +232,11 @@ Resolves a raw stream URL by handling the signature and n-parameter decryption, 
 
 ```json
 {
-  "stream_url": "...",
-  "player_url": "...",
-  "encrypted_signature": "...",
-  "signature_key": "...",
-  "n_param": "..."
+    "stream_url": "...",
+    "player_url": "...",
+    "encrypted_signature": "...",
+    "signature_key": "...",
+    "n_param": "..."
 }
 ```
 
@@ -239,6 +250,6 @@ Resolves a raw stream URL by handling the signature and n-parameter decryption, 
 
 ```json
 {
-  "resolved_url": "..."
+    "resolved_url": "..."
 }
 ```

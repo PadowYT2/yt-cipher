@@ -1,5 +1,5 @@
-import process from "node:process";
-import { InstrumentedLRU } from "./instrumentedCache.ts";
+import process from 'node:process';
+import { InstrumentedLRU } from '@/instrumentedCache';
 
 // The key is the hash of the player URL, and the value is the preprocessed script content.
 const cacheSizeEnv = process.env.PREPROCESSED_CACHE_SIZE;

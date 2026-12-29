@@ -6,23 +6,17 @@ export interface ServeOptions {
 }
 
 interface BunLike {
-    serve(options: {
-        port: number;
-        hostname: string;
-        fetch: FetchHandler;
-    }): unknown;
+    serve(options: { port: number; hostname: string; fetch: FetchHandler }): unknown;
 }
 
-export function normalizeHostname(hostname: string): string {
-    return hostname.replace(/^\[(.*)\]$/, "$1");
-}
+export const normalizeHostname = (hostname: string): string => hostname.replace(/^\[(.*)\]$/, '$1');
 
-export async function serveHttp(handler: FetchHandler, options: ServeOptions): Promise<void> {
+export const serveHttp = async (handler: FetchHandler, options: ServeOptions): Promise<void> => {
     const bun = (globalThis as { Bun?: BunLike }).Bun;
-    if (!bun  || typeof bun.serve !== "function") {
-        throw new Error("Bun runtime is required to serve HTTP requests.");
+    if (!bun || typeof bun.serve !== 'function') {
+        throw new Error('Bun runtime is required to serve HTTP requests.');
     }
 
     const hostname = normalizeHostname(options.hostname);
     bun.serve({ port: options.port, hostname, fetch: handler });
-}
+};

@@ -1,4 +1,4 @@
-import { cacheSize } from "./metrics.ts";
+import { cacheSize } from '@/metrics';
 
 export class LruCache<K, V> {
     private readonly maxSize: number;
@@ -23,7 +23,7 @@ export class LruCache<K, V> {
         if (!this.entries.has(key)) {
             return undefined;
         }
-        const value = this.entries.get(key)!;
+        const value = this.entries.get(key) as V;
         this.entries.delete(key);
         this.entries.set(key, value);
         return value;

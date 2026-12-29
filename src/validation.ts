@@ -1,8 +1,8 @@
-import type { ApiRequest, RequestContext } from "./types.ts";
+import type { ApiRequest, RequestContext } from '@/types';
 
 type Next = (ctx: RequestContext) => Promise<Response>;
 type ValidationSchema = {
-    [key: string]: (value: any) => boolean;
+    [key: string]: (value: unknown) => boolean;
 };
 
 const signatureRequestSchema: ValidationSchema = {
@@ -18,18 +18,19 @@ const resolveUrlRequestSchema: ValidationSchema = {
     stream_url: (val) => typeof val === 'string',
 };
 
-function validateObject(obj: any, schema: ValidationSchema): { isValid: boolean, errors: string[] } {
+const validateObject = (obj: object, schema: ValidationSchema): { isValid: boolean; errors: string[] } => {
     const errors: string[] = [];
     for (const key in schema) {
-        if (!obj.hasOwnProperty(key) || !schema[key](obj[key])) {
+        if (!Object.hasOwn(obj, key) || !schema[key]?.((obj as Record<string, unknown>)[key])) {
             errors.push(`'${key}' is missing or invalid`);
         }
     }
     return { isValid: errors.length === 0, errors };
-}
+};
 
-export function withValidation(handler: Next): Next {
-    return async (ctx: RequestContext) => {
+export const withValidation =
+    (handler: Next): Next =>
+    async (ctx: RequestContext) => {
         const { pathname } = new URL(ctx.req.url);
 
         let schema: ValidationSchema;
@@ -42,7 +43,7 @@ export function withValidation(handler: Next): Next {
         } else {
             return handler(ctx);
         }
-        
+
         const body = ctx.body as ApiRequest;
 
         const { isValid, errors } = validateObject(body, schema);
@@ -50,10 +51,9 @@ export function withValidation(handler: Next): Next {
         if (!isValid) {
             return new Response(JSON.stringify({ error: `Invalid request body: ${errors.join(', ')}` }), {
                 status: 400,
-                headers: { "Content-Type": "application/json" },
+                headers: { 'Content-Type': 'application/json' },
             });
         }
-        
+
         return handler(ctx);
     };
-}

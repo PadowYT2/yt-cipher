@@ -1,5 +1,5 @@
-import process from "node:process";
-import { InstrumentedLRU } from "./instrumentedCache.ts";
+import process from 'node:process';
+import { InstrumentedLRU } from '@/instrumentedCache';
 
 // key = hash of player URL
 const cacheSizeEnv = process.env.STS_CACHE_SIZE;

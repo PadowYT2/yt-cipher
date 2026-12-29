@@ -1,4 +1,4 @@
-import type { Worker } from "node:worker_threads";
+import type { Worker } from 'node:worker_threads';
 
 export interface Solvers {
     n: ((val: string) => string) | null;
@@ -44,14 +44,16 @@ export interface WorkerWithStatus {
 export interface Task {
     data: string;
     resolve: (output: string) => void;
-    reject: (error: any) => void;
+    reject: (error: unknown) => void;
 }
 
 export type ApiRequest = SignatureRequest | StsRequest | ResolveUrlRequest;
 
 // Parsing into this context helps avoid multi copies of requests
-// since request body can only be read once. 
-import type { PlayerScript } from "./player.ts";
+// since request body can only be read once.
+import type { PlayerScript } from '@/player';
+
+export type { PlayerScript };
 
 export interface RequestContext {
     req: Request;

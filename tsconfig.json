@@ -4,11 +4,13 @@
         "module": "ESNext",
         "target": "ESNext",
         "moduleResolution": "Bundler",
-        "allowImportingTsExtensions": true,
         "rootDir": "./",
         "noEmit": true,
         "noPropertyAccessFromIndexSignature": false,
         "outDir": "./dist",
+        "paths": {
+            "@/*": ["./src/*"]
+        },
         "types": ["bun"]
     },
     "include": ["./src/**/*", "./test/**/*", "./*.ts"]

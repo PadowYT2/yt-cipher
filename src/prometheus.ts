@@ -1,29 +1,17 @@
-import { clearInterval, setInterval } from "node:timers";
+import { clearInterval, setInterval } from 'node:timers';
 
 export type Labels = Record<string, string>;
 
-export function escapeHelpString(help: string): string {
-    return help
-        .replace(/\\/g, "\\\\")
-        .replace(/\n/g, "\\n");
-}
+export const escapeHelpString = (help: string): string => help.replace(/\\/g, '\\\\').replace(/\n/g, '\\n');
 
-export function escapeLabelValue(value: string): string {
-    return value
-        .replace(/\\/g, "\\\\")
-        .replace(/"/g, '\\"')
-        .replace(/\n/g, "\\n");
-}
+export const escapeLabelValue = (value: string): string =>
+    value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n');
 
-function isValidMetricName(name: string): boolean {
-    return /^[a-zA-Z_:][a-zA-Z0-9_:]*$/.test(name);
-}
+const isValidMetricName = (name: string): boolean => /^[a-zA-Z_:][a-zA-Z0-9_:]*$/.test(name);
 
-function isValidLabelName(label: string): boolean {
-    return /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(label);
-}
+const isValidLabelName = (label: string): boolean => /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(label);
 
-function formatLabels(labelNames: string[], labels: Labels): string {
+const formatLabels = (labelNames: string[], labels: Labels): string => {
     for (const key of Object.keys(labels)) {
         if (!labelNames.includes(key)) {
             throw new Error(`label with name ${key} not defined`);
@@ -37,8 +25,8 @@ function formatLabels(labelNames: string[], labels: Labels): string {
             parts.push(`${name}="${escapeLabelValue(value)}"`);
         }
     }
-    return parts.length > 0 ? `{${parts.join(",")}}` : "";
-}
+    return parts.length > 0 ? `{${parts.join(',')}}` : '';
+};
 
 interface SeriesEntry {
     value: number;
@@ -48,7 +36,7 @@ interface SeriesEntry {
 export interface Collector {
     readonly name: string;
     readonly help: string;
-    readonly type: "counter" | "gauge";
+    readonly type: 'counter' | 'gauge';
     pruneExpired(now?: number): number;
     exposeLines(now?: number): string[];
 }
@@ -102,10 +90,10 @@ export class Registry {
             const lines = collector.exposeLines(now);
             if (lines.length === 0) continue;
             sections.push(
-                `# HELP ${collector.name} ${collector.help}\n# TYPE ${collector.name} ${collector.type}\n${lines.join("\n")}\n`,
+                `# HELP ${collector.name} ${collector.help}\n# TYPE ${collector.name} ${collector.type}\n${lines.join('\n')}\n`,
             );
         }
-        return sections.join("\n");
+        return sections.join('\n');
     }
 }
 
@@ -115,7 +103,7 @@ export interface CounterConfig {
     labels?: string[];
     registry?: Registry[];
     /** Drop series that have not been incremented for longer than this duration (ms). Omit or <= 0 to disable. */
-    staleTtlMs?: number;
+    staleTtlMs?: number | undefined;
     /** Maximum number of distinct non-overflow series to keep at once. */
     maxSeries?: number;
     /** Label overrides applied when maxSeries is reached so remaining labels (e.g. status) are preserved. */
@@ -127,12 +115,12 @@ export interface CounterConfig {
 export class Counter implements Collector {
     readonly name: string;
     readonly help: string;
-    readonly type = "counter" as const;
+    readonly type = 'counter' as const;
 
     private readonly labelNames: string[];
-    private readonly staleTtlMs?: number;
-    private readonly maxSeries?: number;
-    private readonly overflowLabels?: Labels;
+    private readonly staleTtlMs?: number | undefined;
+    private readonly maxSeries?: number | undefined;
+    private readonly overflowLabels?: Labels | undefined;
     private readonly nowFn: () => number;
     private readonly series = new Map<string, SeriesEntry>();
     private readonly overflowKeys = new Set<string>();
@@ -183,12 +171,12 @@ export class Counter implements Collector {
     }
 
     inc(n: number = 1): void {
-        this.incKey("", {}, n);
+        this.incKey('', {}, n);
     }
 
     private incKey(key: string, labels: Labels, n: number): void {
         if (n < 0) {
-            throw new Error("it is not possible to decrease a counter");
+            throw new Error('it is not possible to decrease a counter');
         }
         const now = this.nowFn();
         const existing = this.series.get(key);
@@ -283,7 +271,7 @@ export interface GaugeConfig {
 export class Gauge implements Collector {
     readonly name: string;
     readonly help: string;
-    readonly type = "gauge" as const;
+    readonly type = 'gauge' as const;
 
     private readonly labelNames: string[];
     private readonly nowFn: () => number;
@@ -332,7 +320,7 @@ export class Gauge implements Collector {
     }
 
     set(n: number): void {
-        this.setKey("", n);
+        this.setKey('', n);
     }
 
     private setKey(key: string, n: number): void {
