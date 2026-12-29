@@ -19,7 +19,7 @@ in {
   options.services.yt-cipher = {
     enable = lib.mkEnableOption "yt-cipher service";
 
-    package = lib.mkOption lib.mkPackageOption pkgs "yt-cipher" {};
+    package = lib.mkPackageOption pkgs "yt-cipher" {};
 
     user = lib.mkOption {
       type = lib.types.str;
