@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getFromPrepared, preprocessPlayer } from "../ejs/src/yt/solver/solvers.ts";
+import { getFromPrepared, preprocessPlayer } from "ejs/src/yt/solver/solvers";
 
 function buildSyntheticTclPlayer(options: {
     setIndex: number;

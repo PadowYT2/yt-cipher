@@ -5,8 +5,7 @@
     "": {
       "name": "yt-cipher",
       "dependencies": {
-        "astring": "^1.9.0",
-        "meriyah": "^7.0.0",
+        "ejs": "github:yt-dlp/ejs#0.9.0",
       },
       "devDependencies": {
         "@tsconfig/strictest": "^2.0.9",
@@ -14,6 +13,9 @@
         "typescript": "^7.1.2",
       },
     },
+  },
+  "patchedDependencies": {
+    "ejs@github:yt-dlp/ejs#5af8de3": "patches/ejs@github%3Ayt-dlp%2Fejs#5af8de3.patch",
   },
   "packages": {
     "@tsconfig/strictest": ["@tsconfig/strictest@2.0.9", "", {}, "sha512-CbwIySRXoGapLZYXqQHF15cg0wQImJa25Ynmubb7816vnHqTdQrmQlSbZxkJrrBusHLbF1kFbNVn8XtxmQ3EpQ=="],
@@ -68,7 +70,9 @@
 
     "bun-types": ["bun-types@1.5.0", "", { "dependencies": { "@types/node": "*", "undici-types": "*" } }, "sha512-HRxf3tNMrtEtkN0nxmBQYyMGxXufB67mFDxuDqxjvBsPsl7w1sdegPZbB7m8I57YhK+wMCNQt3yaKI4NFATr6w=="],
 
-    "meriyah": ["meriyah@7.4.7", "", {}, "sha512-J+ShbMI14TpgcAV1O+e4h9SYkOS7+4WKhufD4tjVe92aQKsxxLa+KTtypYVZSr0RKgpeL+npRRDBNZ8h8ZSjmw=="],
+    "ejs": ["ejs@github:yt-dlp/ejs#5af8de3", { "dependencies": { "astring": "1.9.0", "meriyah": "7.4.2" } }, "yt-dlp-ejs-5af8de3", "sha512-1Mv1OK6HPjR0+bqLR7TOYsF7rNhSy2xilzVybODdlxpQvkhRDTW9Q8t0CZMLuluu1x5zmrxEtiNFRXupknSXFg=="],
+
+    "meriyah": ["meriyah@7.4.2", "", {}, "sha512-plTw1nWGJiZ+sjVDFUWm46S/2Jbu61DrBmFPOOeFET+WIKGet/XnLsQnW97czlM/wpALVzj3U861Mr+0b+Adpg=="],
 
     "typescript": ["typescript@7.1.2", "", { "optionalDependencies": { "@typescript/typescript-aix-ppc64": "7.1.2", "@typescript/typescript-android-arm64": "7.1.2", "@typescript/typescript-darwin-arm64": "7.1.2", "@typescript/typescript-darwin-x64": "7.1.2", "@typescript/typescript-freebsd-arm64": "7.1.2", "@typescript/typescript-freebsd-x64": "7.1.2", "@typescript/typescript-linux-arm": "7.1.2", "@typescript/typescript-linux-arm64": "7.1.2", "@typescript/typescript-linux-loong64": "7.1.2", "@typescript/typescript-linux-mips64el": "7.1.2", "@typescript/typescript-linux-ppc64": "7.1.2", "@typescript/typescript-linux-riscv64": "7.1.2", "@typescript/typescript-linux-s390x": "7.1.2", "@typescript/typescript-linux-x64": "7.1.2", "@typescript/typescript-netbsd-arm64": "7.1.2", "@typescript/typescript-netbsd-x64": "7.1.2", "@typescript/typescript-openbsd-arm64": "7.1.2", "@typescript/typescript-openbsd-x64": "7.1.2", "@typescript/typescript-sunos-x64": "7.1.2", "@typescript/typescript-win32-arm64": "7.1.2", "@typescript/typescript-win32-x64": "7.1.2" }, "bin": { "tsc": "bin/tsc" } }, "sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog=="],
 

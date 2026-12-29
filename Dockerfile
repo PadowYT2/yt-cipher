@@ -1,34 +1,38 @@
-ARG EJS_REPO=https://github.com/kikkia/ejs.git
-ARG EJS_COMMIT=5c66ee48f345b8b47d6ecb26c578e38386fed27f
+FROM oven/bun:1.5.0-alpine AS deps
 
-FROM alpine/git:latest AS ejs-src
-ARG EJS_REPO
-ARG EJS_COMMIT
-WORKDIR /work
-RUN git init ejs && \
-    cd ejs && \
-    git remote add origin "$EJS_REPO" && \
-    git fetch --depth 1 origin "$EJS_COMMIT" && \
-    git checkout --detach FETCH_HEAD && \
-    rm -rf .git node_modules
-
-FROM oven/bun:1-debian AS bun-builder
-WORKDIR /usr/src/app
-COPY package.json ./
-RUN bun install --production
-COPY --from=ejs-src /work/ejs ./ejs
-COPY server.ts worker.ts ./
-COPY src ./src
-COPY docs ./docs
-RUN bun build --compile server.ts worker.ts --outfile server && \
-    mkdir -p /usr/src/app/.cache
-
-FROM gcr.io/distroless/cc-debian12 AS bun
 WORKDIR /app
+
+COPY package.json bun.lock ./
+COPY patches ./patches
+
+RUN bun install --frozen-lockfile --production --no-progress
+
+FROM oven/bun:1.5.0-alpine AS builder
+
+WORKDIR /app
+
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+
+RUN bun build --compile server.ts worker.ts --outfile server
+
+FROM oven/bun:1.5.0-alpine AS runner
+
+WORKDIR /app
+
+RUN addgroup -S yt-cipher && \
+    adduser -S yt-cipher -G yt-cipher && \
+    mkdir -p /app/.cache && \
+    chown -R yt-cipher:yt-cipher /app/.cache
+
+COPY --from=builder /app/server /usr/local/bin/yt-cipher
+COPY --from=builder --chown=yt-cipher:yt-cipher /app/docs /app/docs
+
+ARG PORT=8001
+ENV PORT=$PORT
 ENV XDG_CACHE_HOME=/app/.cache
-COPY --from=bun-builder /usr/src/app/server /app/server
-COPY --from=bun-builder --chown=nonroot:nonroot /usr/src/app/.cache /app/.cache
-COPY --from=bun-builder --chown=nonroot:nonroot /usr/src/app/docs /app/docs
-USER nonroot
-EXPOSE 8001
-ENTRYPOINT ["/app/server"]
+EXPOSE $PORT
+
+USER yt-cipher
+
+CMD ["yt-cipher"]

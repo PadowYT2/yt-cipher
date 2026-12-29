@@ -1,5 +1,5 @@
 import { parentPort } from "node:worker_threads";
-import { preprocessPlayer } from "./ejs/src/yt/solver/solvers.ts";
+import { preprocessPlayer } from "ejs/src/yt/solver/solvers";
 
 if (!parentPort) {
     throw new Error("worker.ts must be executed inside a worker thread");

@@ -1,5 +1,4 @@
 import type { Worker } from "node:worker_threads";
-import type { Input as MainInput, Output as MainOutput } from "../ejs/src/yt/solver/main.ts";
 
 export interface Solvers {
     n: ((val: string) => string) | null;

@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import process from "node:process";
 import { describe, test } from "node:test";
-import { getFromPrepared, preprocessPlayer } from "./ejs/src/yt/solver/solvers.ts";
+import { getFromPrepared, preprocessPlayer } from "ejs/src/yt/solver/solvers";
 import { PlayerScript, PlayerVariant } from "./src/player.ts";
 
 // Players reported breaking across yt-dlp/ejs updates
@@ -172,7 +172,7 @@ const CACHE_DIR = join(
     "yt-cipher",
     "test_players",
 );
-const EJS_CACHE_DIR = join(import.meta.dirname!, "ejs", "src", "yt", "solver", "test", "players");
+const EJS_CACHE_DIR = join(import.meta.dirname!, "node_modules", "ejs", "src", "yt", "solver", "test", "players");
 
 function isNotFound(err: unknown): boolean {
     return typeof err === "object" && err !== null && "code" in err && (err as { code?: string }).code === "ENOENT";

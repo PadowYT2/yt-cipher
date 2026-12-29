@@ -12,16 +12,6 @@ jobs:
     steps:
     - uses: actions/checkout@v7
 
-    - name: Fetch pinned ejs dependency
-      run: |
-        EJS_REPO=$(grep -m1 '^ARG EJS_REPO=' Dockerfile | cut -d= -f2)
-        EJS_COMMIT=$(grep -m1 '^ARG EJS_COMMIT=' Dockerfile | cut -d= -f2)
-        git init ejs
-        cd ejs
-        git remote add origin "$EJS_REPO"
-        git fetch --depth 1 origin "$EJS_COMMIT"
-        git checkout --detach FETCH_HEAD
-
     - uses: oven-sh/setup-bun@v2
       with:
         bun-version: 1.5.0
